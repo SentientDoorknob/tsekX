@@ -1,74 +1,90 @@
-CC = gcc
+CC_LINUX = gcc
+CC_WINDOWS = x86_64-w64-mingw32-gcc
 
-CFLAGS = -I.
-DEBUG_FLAGS = -g -O0 -DTSEKX_DEBUG
+CFLAGS = -Isrc -Ilibs -MMD -MP
+CFLAGS_DEBUG = -g -O0 -DTSEKX_DEBUG
 
-LDFLAGS_LINUX = -lX11 -lc -lGL -lm -Lopenssl/openssl-0.9.8k/ -lssl -lcrypto -Iopenssl/openssl-0.9.8k/include -lXi
+CFLAGS_LINUX = -Iopenssl/openssl-0.9.8k/include -fPIC
+CFLAGS_WINDOWS =
+
+LDFLAGS_LINUX = -lX11 -lc -lGL -lm -Lopenssl/openssl-0.9.8k/ -lssl -lcrypto -lXi 
 LDFLAGS_WINDOWS = -lopengl32 -lgdi32 -lwinmm -lws2_32 -lsecur32 -lcrypt32
 
-LDFLAGS = 
+SRC_COMMON = src/tsekI.c src/tsekG.c src/tsekF.c src/tsekM.c libs/glad.c 
+SRC_WINDOWS_PLATFORM = src/windows/tsekW.c 
+SRC_LINUX_PLATFORM = src/linux/tsekL.c 
 
-DEPS = src/tsekI.h src/tsekG.h src/linux/tsekL.h src/windows/tsekW.h libs/glad.h src/tsekM.h src/tsekF.h
+SRC_WINDOWS = $(SRC_COMMON) $(SRC_WINDOWS_PLATFORM)
+SRC_LINUX = $(SRC_COMMON) $(SRC_LINUX_PLATFORM)
 
-OBJS = src/tsekI.o src/tsekG.o src/linux/tsekL.o src/windows/tsekW.o libs/glad.o src/tsekM.o src/tsekF.o 
-MAIN_OBJS = main.o $(OBJS)
-TEST_OBJS = test.o $(OBJS)
+LINUX_RELEASE_DIR = build/linux/release
+LINUX_DEBUG_DIR = build/linux/debug
+WINDOWS_RELEASE_DIR = build/windows/release
+WINDOWS_DEBUG_DIR = build/windows/debug 
 
-DEPS_LINUX = 
-DEPS_WINDOWS = 
+LINUX_RELEASE_OBJS = $(patsubst %.c,$(LINUX_RELEASE_DIR)/%.o,$(SRC_LINUX))
+LINUX_DEBUG_OBJS = $(patsubst %.c,$(LINUX_DEBUG_DIR)/%.o,$(SRC_LINUX))
+WINDOWS_RELEASE_OBJS = $(patsubst %.c,$(WINDOWS_RELEASE_DIR)/%.o,$(SRC_WINDOWS))
+WINDOWS_DEBUG_OBJS = $(patsubst %.c,$(WINDOWS_DEBUG_DIR)/%.o,$(SRC_WINDOWS))
 
-LIBS_LINUX = 
-LIBS_WINDOWS =
+LINUX_RELEASE_LIB = $(LINUX_RELEASE_DIR)/libtsek.so
+LINUX_DEBUG_LIB   = $(LINUX_DEBUG_DIR)/libtsek-debug.so
 
-CFLAGS_WINDOWS = -DPLATFORM_WINDOWS -UPLATFORM_LINUX
-CFLAGS_LINUX = -DPLATFORM_LINUX -UPLATFORM_WINDOWS
+WINDOWS_RELEASE_LIB = $(WINDOWS_RELEASE_DIR)/tsek.lib
+WINDOWS_DEBUG_LIB   = $(WINDOWS_DEBUG_DIR)/tsek-debug.lib
+WINDOWS_RELEASE_DLL = $(WINDOWS_RELEASE_DIR)/tsek.dll
+WINDOWS_DEBUG_DLL   = $(WINDOWS_DEBUG_DIR)/tsek-debug.dll
 
-# auto-detect OS if 'p' is not provided
-ifeq ($(p),)
-    UNAME_S := $(shell uname -s)
-    ifeq ($(UNAME_S),Linux)
-        p = l
-    endif
-    ifeq ($(UNAME_S),Darwin)
-        p = m
-    endif
-    ifeq ($(OS),Windows_NT)
-        p = w
-    endif
-endif
+LINUX_RELEASE_TEST = $(LINUX_RELEASE_DIR)/test
+LINUX_DEBUG_TEST = $(LINUX_DEBUG_DIR)/test
+WINDOWS_RELEASE_TEST = $(WINDOWS_RELEASE_DIR)/test.exe
+WINDOWS_DEBUG_TEST = $(WINDOWS_DEBUG_DIR)/test.exe
 
-ifeq ($(p), w)
-	CC = x86_64-w64-mingw32-gcc
-	CFLAGS += $(CFLAGS_WINDOWS)
-	LDFLAGS = $(LDFLAGS_WINDOWS)
-	DEPS += $(DEPS_WINDOWS)
-	OBJS += $(LIBS_WINDOWS)
-endif
+.PHONY: linux linux-debug windows windows-debug
 
-ifeq ($(p), l)
-	CFLAGS += $(CFLAGS_LINUX)
-	LDFLAGS = $(LDFLAGS_LINUX)
-	DEPS += $(DEPS_LINUX)
-	OBJS += $(LIBS_LINUX)
-endif
+linux: $(LINUX_RELEASE_LIB) #$(LINUX_RELEASE_TEST)
 
-ifeq ($(d), 1)
-	CFLAGS += $(DEBUG_FLAGS)
-endif
+linux-debug: $(LINUX_DEBUG_LIB) #$(LINUX_DEBUG_TEST)
+
+windows: $(WINDOWS_RELEASE_DLL) #$(WINDOWS_RELEASE_LIB) $(WINDOWS_RELEASE_TEST)
+
+windows-debug: $(WINDOWS_DEBUG_DLL) $(WINDOWS_DEBUG_LIB) #$(WINDOWS_DEBUG_TEST)
+
+$(LINUX_RELEASE_LIB): $(LINUX_RELEASE_OBJS)
+	$(CC_LINUX) -shared -o $@ $^ $(LDFLAGS_LINUX)
+
+$(LINUX_DEBUG_LIB): $(LINUX_DEBUG_OBJS)
+	$(CC_LINUX) -shared -o $@ $^ $(LDFLAGS_LINUX)
+
+$(LINUX_RELEASE_OBJS): $(LINUX_RELEASE_DIR)/%.o: %.c
+	mkdir -p $(dir $@)
+	$(CC_LINUX) $(CFLAGS) $(CFLAGS_LINUX) -c $< -o $@
+
+$(LINUX_DEBUG_OBJS): $(LINUX_DEBUG_DIR)/%.o: %.c
+	mkdir -p $(dir $@)
+	$(CC_LINUX) $(CFLAGS) $(CFLAGS_DEBUG) $(CFLAGS_LINUX) -c $< -o $@
 
 
-.PHONY: all clean
+$(WINDOWS_RELEASE_LIB): $(WINDOWS_RELEASE_DLL)
+$(WINDOWS_DEBUG_LIB): $(WINDOWS_DEBUG_DLL)
 
-all: tsekI test
+$(WINDOWS_RELEASE_DLL): $(WINDOWS_RELEASE_OBJS)
+	mkdir -p $(dir $@)
+	$(CC_WINDOWS) -shared -o $@ $^ $(LDFLAGS_WINDOWS) -Wl,--out-implib,$(WINDOWS_RELEASE_LIB)
 
-tsekI: $(MAIN_OBJS)
-	$(CC) -o $@ $^ $(LDFLAGS)
+$(WINDOWS_DEBUG_DLL): $(WINDOWS_DEBUG_OBJS)
+	mkdir -p $(dir $@)
+	$(CC_WINDOWS) -shared -o $@ $^ $(LDFLAGS_WINDOWS) -Wl,--out-implib,$(WINDOWS_DEBUG_LIB)
 
-test: $(TEST_OBJS)
-	$(CC) -o $@ $^ $(LDFLAGS)
+$(WINDOWS_RELEASE_OBJS): $(WINDOWS_RELEASE_DIR)/%.o: %.c
+	mkdir -p $(dir $@)
+	$(CC_WINDOWS) $(CFLAGS) $(CFLAGS_WINDOWS) -c $< -o $@
 
-%.o: %.c $(DEPS)
-	$(CC) -c $< -o $@ $(CFLAGS)
+$(WINDOWS_DEBUG_OBJS): $(WINDOWS_DEBUG_DIR)/%.o: %.c
+	mkdir -p $(dir $@)
+	$(CC_WINDOWS) $(CFLAGS) $(CFLAGS_DEBUG) $(CFLAGS_WINDOWS) -c $< -o $@
 
-clean: 
-	rm -f $(OBJS) main.o test.o tsekI
+-include $(LINUX_RELEASE_OBJS:.o=.d)
+-include $(LINUX_DEBUG_OBJS:.o=.d)
+-include $(WINDOWS_RELEASE_OBJS:.o=.d)
+-include $(WINDOWS_DEBUG_OBJS:.o=.d)

@@ -20,7 +20,7 @@ SRC_LINUX = $(SRC_COMMON) $(SRC_LINUX_PLATFORM)
 LINUX_RELEASE_DIR = build/linux/release
 LINUX_DEBUG_DIR = build/linux/debug
 WINDOWS_RELEASE_DIR = build/windows/release
-WINDOWS_DEBUG_DIR = build/windows/debug 
+WINDOWS_DEBUG_DIR = build/windows/debug
 
 LINUX_RELEASE_OBJS = $(patsubst %.c,$(LINUX_RELEASE_DIR)/%.o,$(SRC_LINUX))
 LINUX_DEBUG_OBJS = $(patsubst %.c,$(LINUX_DEBUG_DIR)/%.o,$(SRC_LINUX))
@@ -30,25 +30,28 @@ WINDOWS_DEBUG_OBJS = $(patsubst %.c,$(WINDOWS_DEBUG_DIR)/%.o,$(SRC_WINDOWS))
 LINUX_RELEASE_LIB = $(LINUX_RELEASE_DIR)/libtsek.so
 LINUX_DEBUG_LIB   = $(LINUX_DEBUG_DIR)/libtsek-debug.so
 
-WINDOWS_RELEASE_LIB = $(WINDOWS_RELEASE_DIR)/tsek.lib
-WINDOWS_DEBUG_LIB   = $(WINDOWS_DEBUG_DIR)/tsek-debug.lib
 WINDOWS_RELEASE_DLL = $(WINDOWS_RELEASE_DIR)/tsek.dll
 WINDOWS_DEBUG_DLL   = $(WINDOWS_DEBUG_DIR)/tsek-debug.dll
+WINDOWS_RELEASE_LIB = $(WINDOWS_RELEASE_DIR)/tsek.lib
+WINDOWS_DEBUG_LIB = $(WINDOWS_DEBUG_DIR)/tsek-debug.lib
 
 LINUX_RELEASE_TEST = $(LINUX_RELEASE_DIR)/test
 LINUX_DEBUG_TEST = $(LINUX_DEBUG_DIR)/test
 WINDOWS_RELEASE_TEST = $(WINDOWS_RELEASE_DIR)/test.exe
 WINDOWS_DEBUG_TEST = $(WINDOWS_DEBUG_DIR)/test.exe
 
-.PHONY: linux linux-debug windows windows-debug
+.PHONY: linux linux-debug windows windows-debug clean include
 
-linux: $(LINUX_RELEASE_LIB) #$(LINUX_RELEASE_TEST)
+clean:
+	rm -rf build
 
-linux-debug: $(LINUX_DEBUG_LIB) #$(LINUX_DEBUG_TEST)
+linux: $(LINUX_RELEASE_LIB)
 
-windows: $(WINDOWS_RELEASE_DLL) #$(WINDOWS_RELEASE_LIB) $(WINDOWS_RELEASE_TEST)
+linux-debug: $(LINUX_DEBUG_LIB)
 
-windows-debug: $(WINDOWS_DEBUG_DLL) $(WINDOWS_DEBUG_LIB) #$(WINDOWS_DEBUG_TEST)
+windows: $(WINDOWS_RELEASE_DLL)
+
+windows-debug: $(WINDOWS_DEBUG_DLL)
 
 $(LINUX_RELEASE_LIB): $(LINUX_RELEASE_OBJS)
 	$(CC_LINUX) -shared -o $@ $^ $(LDFLAGS_LINUX)
@@ -56,17 +59,14 @@ $(LINUX_RELEASE_LIB): $(LINUX_RELEASE_OBJS)
 $(LINUX_DEBUG_LIB): $(LINUX_DEBUG_OBJS)
 	$(CC_LINUX) -shared -o $@ $^ $(LDFLAGS_LINUX)
 
-$(LINUX_RELEASE_OBJS): $(LINUX_RELEASE_DIR)/%.o: %.c
+$(LINUX_RELEASE_DIR)/%.o: %.c
 	mkdir -p $(dir $@)
 	$(CC_LINUX) $(CFLAGS) $(CFLAGS_LINUX) -c $< -o $@
 
-$(LINUX_DEBUG_OBJS): $(LINUX_DEBUG_DIR)/%.o: %.c
+$(LINUX_DEBUG_DIR)/%.o: %.c
 	mkdir -p $(dir $@)
 	$(CC_LINUX) $(CFLAGS) $(CFLAGS_DEBUG) $(CFLAGS_LINUX) -c $< -o $@
 
-
-$(WINDOWS_RELEASE_LIB): $(WINDOWS_RELEASE_DLL)
-$(WINDOWS_DEBUG_LIB): $(WINDOWS_DEBUG_DLL)
 
 $(WINDOWS_RELEASE_DLL): $(WINDOWS_RELEASE_OBJS)
 	mkdir -p $(dir $@)
@@ -76,11 +76,11 @@ $(WINDOWS_DEBUG_DLL): $(WINDOWS_DEBUG_OBJS)
 	mkdir -p $(dir $@)
 	$(CC_WINDOWS) -shared -o $@ $^ $(LDFLAGS_WINDOWS) -Wl,--out-implib,$(WINDOWS_DEBUG_LIB)
 
-$(WINDOWS_RELEASE_OBJS): $(WINDOWS_RELEASE_DIR)/%.o: %.c
+$(WINDOWS_RELEASE_DIR)/%.o: %.c
 	mkdir -p $(dir $@)
 	$(CC_WINDOWS) $(CFLAGS) $(CFLAGS_WINDOWS) -c $< -o $@
 
-$(WINDOWS_DEBUG_OBJS): $(WINDOWS_DEBUG_DIR)/%.o: %.c
+$(WINDOWS_DEBUG_DIR)/%.o: %.c
 	mkdir -p $(dir $@)
 	$(CC_WINDOWS) $(CFLAGS) $(CFLAGS_DEBUG) $(CFLAGS_WINDOWS) -c $< -o $@
 

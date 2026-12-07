@@ -1,16 +1,16 @@
 CC_LINUX = gcc
 CC_WINDOWS = x86_64-w64-mingw32-gcc
 
-CFLAGS = -Isrc -Ilibs -MMD -MP
+CFLAGS = -Iinclude -MMD -MP
 CFLAGS_DEBUG = -g -O0 -DTSEKX_DEBUG
 
-CFLAGS_LINUX = -Iopenssl/openssl-0.9.8k/include -fPIC
-CFLAGS_WINDOWS =
+CFLAGS_LINUX = -Iopenssl/openssl-0.9.8k/include -fPIC -DPLATFORM_LINUX -UPLATFORM_WINDOWS
+CFLAGS_WINDOWS = -DPLATFORM_WINDOWS -UPLATFORM_LINUX
 
 LDFLAGS_LINUX = -lX11 -lc -lGL -lm -Lopenssl/openssl-0.9.8k/ -lssl -lcrypto -lXi 
 LDFLAGS_WINDOWS = -lopengl32 -lgdi32 -lwinmm -lws2_32 -lsecur32 -lcrypt32
 
-SRC_COMMON = src/tsekI.c src/tsekG.c src/tsekF.c src/tsekM.c libs/glad.c 
+SRC_COMMON = src/tsekI.c src/tsekG.c src/tsekF.c src/tsekM.c deps/glad.c 
 SRC_WINDOWS_PLATFORM = src/windows/tsekW.c 
 SRC_LINUX_PLATFORM = src/linux/tsekL.c 
 
@@ -27,13 +27,13 @@ LINUX_DEBUG_OBJS = $(patsubst %.c,$(LINUX_DEBUG_DIR)/%.o,$(SRC_LINUX))
 WINDOWS_RELEASE_OBJS = $(patsubst %.c,$(WINDOWS_RELEASE_DIR)/%.o,$(SRC_WINDOWS))
 WINDOWS_DEBUG_OBJS = $(patsubst %.c,$(WINDOWS_DEBUG_DIR)/%.o,$(SRC_WINDOWS))
 
-LINUX_RELEASE_LIB = $(LINUX_RELEASE_DIR)/libtsek.so
-LINUX_DEBUG_LIB   = $(LINUX_DEBUG_DIR)/libtsek-debug.so
+LINUX_RELEASE_LIB = libs/libtesk.so
+LINUX_DEBUG_LIB   = libs-debug/libtsek.so
 
-WINDOWS_RELEASE_DLL = $(WINDOWS_RELEASE_DIR)/tsek.dll
-WINDOWS_DEBUG_DLL   = $(WINDOWS_DEBUG_DIR)/tsek-debug.dll
-WINDOWS_RELEASE_LIB = $(WINDOWS_RELEASE_DIR)/tsek.lib
-WINDOWS_DEBUG_LIB = $(WINDOWS_DEBUG_DIR)/tsek-debug.lib
+WINDOWS_RELEASE_DLL = libs/tsek.dll
+WINDOWS_DEBUG_DLL   = libs-debug/tsek.dll
+WINDOWS_RELEASE_LIB = libs/tsek.lib
+WINDOWS_DEBUG_LIB = libs-debug/tsek.lib
 
 LINUX_RELEASE_TEST = $(LINUX_RELEASE_DIR)/test
 LINUX_DEBUG_TEST = $(LINUX_DEBUG_DIR)/test
@@ -44,6 +44,7 @@ WINDOWS_DEBUG_TEST = $(WINDOWS_DEBUG_DIR)/test.exe
 
 clean:
 	rm -rf build
+	rm -rf libs/*
 
 linux: $(LINUX_RELEASE_LIB)
 

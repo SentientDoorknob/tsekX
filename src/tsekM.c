@@ -1,5 +1,4 @@
-#include "tsekM.h"
-#include "tsekG.h"
+#include "../include/tsekM.h"
 #include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -386,9 +385,7 @@ int tsekM_invert(float* out, float* mat, int dim) {
     }
   }
 
-  tsekM_display_matrix(augmented, 2 * dim, dim);
   tsekM_eliminate(augmented, augmented, 2 * dim, dim);
-  tsekM_display_matrix(augmented, 2 * dim, dim);
 
   for (int i = 0; i < dim; i++) {
     if (augmented[i * dim * 2 + i] != 1) {

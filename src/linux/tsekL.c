@@ -1,6 +1,5 @@
 #ifdef PLATFORM_LINUX
 
-#include "../tsekI.h"
 #include "tsekL.h"
 #include <netdb.h>
 #include <unistd.h>
@@ -804,7 +803,7 @@ void Lset_window_state(tsekIWindow* window, tsekIWindowState state) {
 	tsekIWindowState before = Lget_window_state(window);
 
 	if (before == TSEKI_WINDOWED) {
-		tsekI_get_param(window, TSEKI_WINDOW_RECT, &Lwindow->saved_position);
+		tsekL_get_param(window, TSEKI_WINDOW_RECT, &Lwindow->saved_position);
 	}
 
 	Atom fullscreen = XInternAtom(Lwindow->context->display, "_NET_WM_STATE_FULLSCREEN", False);

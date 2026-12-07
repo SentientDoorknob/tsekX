@@ -1,4 +1,4 @@
-#include "tsekI.h"
+#include "../include/tsekI.h"
 #include "linux/tsekL.h"
 #include "windows/tsekW.h"
 

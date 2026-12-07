@@ -1,4 +1,4 @@
-#include "tsekF.h"
+#include "../include/tsekF.h"
 #include <stdio.h>
 #include <string.h>
 

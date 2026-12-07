@@ -4,7 +4,7 @@
 #pragma once
 
 #include <X11/Xutil.h>
-#include "../tsekI.h"
+#include "../../include/tsekI.h"
 #include <GL/glx.h>
 #include <sys/socket.h>
 #include <netdb.h>

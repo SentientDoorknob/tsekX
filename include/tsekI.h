@@ -3,7 +3,6 @@
 #include <stdlib.h>
 #include <stdbool.h>
 #include <stdint.h>
-#include "../libs/glad.h"
 
 #define TSEKI_MAX_KEYMAP_SIZE 256
 #define TSEKI_TARGET_FRAMERATE 60

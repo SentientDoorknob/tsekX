@@ -1,7 +1,7 @@
-#include <windows.h>
 #ifdef PLATFORM_WINDOWS
 
 #include "tsekW.h"
+#include <windows.h>
 #include <stdio.h>
 #include <GL/wglext.h>
 #include <GL/wgl.h>

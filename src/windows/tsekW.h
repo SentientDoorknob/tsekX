@@ -3,13 +3,13 @@
 
 #define SECURITY_WIN32
 
-#include "../tsekI.h"
+#include "../../include/tsekI.h"
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <windows.h>
 #include <security.h>
 #include <schannel.h>
-#include "../../libs/glad.h"
+#include "../../deps/glad.h"
 
 #pragma comment(lib, "ws2_32.lib")
 #pragma comment(lib, "secur32.lib")

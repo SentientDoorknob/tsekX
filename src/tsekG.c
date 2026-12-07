@@ -1,8 +1,9 @@
-#include "tsekI.h"
-#include "tsekG.h"
-#include "tsekM.h"
+#include "../include/tsekI.h"
+#include "../include/tsekG.h"
+#include "../include/tsekM.h"
 #include <stdio.h>
 #include <string.h>
+#include "../deps/glad.h"
 
 tsekSurface* activeSurface;
 
@@ -125,7 +126,7 @@ void tsekG_fill_buffer(tsekBuffer* buffer, void* vertices, uint32_t vertices_siz
   buffer->index_count = indices_size / sizeof(uint32_t);
 }
 
-void tsekG_render_buffer(tsekBuffer* buffer, tsekShader* shader, GLenum primitive) {
+void tsekG_render_buffer(tsekBuffer* buffer, tsekShader* shader, int primitive) {
   glBindVertexArray(buffer->VAO);
 
   glUseProgram(shader->program);
@@ -277,7 +278,7 @@ tsekUniform* tsekG_set_uniform_name(tsekShader* shader, const char* name, void* 
 }
 
 
-tsekUniform* tsekG_set_uniform(tsekShader* shader, const char* name, GLenum type, GLint count, int is_matrix, void* data) {
+tsekUniform* tsekG_set_uniform(tsekShader* shader, const char* name, int type, int count, int is_matrix, void* data) {
 
   // check cache for existing uniform 
 

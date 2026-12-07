@@ -21,17 +21,17 @@ typedef struct {
 } tsekSurface;
 
 typedef struct {
-  GLenum type;
-  GLint count;
+  int type;
+  int count;
   bool normalised;
-  GLint location;
+  int location;
 } tsekAttribute;
 
 typedef struct {
   char* name;
-  GLint location;
-  GLenum type;
-  GLint count;
+  int location;
+  int type;
+  int count;
   int is_matrix;
 } tsekUniform;
 
@@ -104,13 +104,13 @@ void tsekG_clear(float r, float g, float b, float a);
 
 void tsekG_describe_buffer(tsekBuffer* buffer, tsekFormat format);
 void tsekG_fill_buffer(tsekBuffer* buffer, void* vertices, uint32_t vertices_size, uint32_t* indices, uint32_t index_size);
-void tsekG_render_buffer(tsekBuffer* buffer, tsekShader* shader, GLenum primitive);
+void tsekG_render_buffer(tsekBuffer* buffer, tsekShader* shader, int primitive);
 
 void tsekG_read_shader(tsekShader* shader, char* vertex_path, char* frag_path);
 void tsekG_compile_shader(tsekShader* shader);
 
 
-tsekUniform* tsekG_set_uniform(tsekShader* shader, const char* name, GLenum type, GLint count, int is_matrix, void* data);
+tsekUniform* tsekG_set_uniform(tsekShader* shader, const char* name, int type, int count, int is_matrix, void* data);
 tsekUniform* tsekG_set_uniform_name(tsekShader* shader, const char* name, void* data);
 void tsekG_set_uniform_handle(tsekShader* shader, tsekUniform* uniform, void* data);
 

@@ -352,23 +352,14 @@ uint8_t* Gparse_bitmap(const char* bitmap, uint32_t* out_size, uint32_t* width, 
   return out;
 }
 
-void tsekG_create_texture(tsekTexture *texture, const char *bitmap, uint32_t unit, int wrapS, int wrapT, int filterMin, int filterMax) {
-  texture->unit = unit;
-  texture->wrapS = wrapS;
-  texture->wrapT = wrapT;
-  texture->filterMax = filterMax;
-  texture->filterMin = filterMin;
-
-  uint32_t width, height, out_size, nr_channels;
-  uint8_t* raw_texture = Gparse_bitmap(bitmap, &out_size, &width, &height, &nr_channels);
-
-  texture->width = width;
-  texture->height = height;
-  texture->channels = nr_channels;
+void tsekG_create_texture(tsekTexture* texture, tsekFTexture* data) {
+  texture->width = data->width;
+  texture->height = data->height;
+  texture->channels = data->nr_channels;
 
   glGenTextures(1, &texture->texture);
 
-  uint32_t format = nr_channels == 3 ? GL_RGB : GL_RGBA;
+  uint32_t format = data->nr_channels  == 3 ? GL_RGB : GL_RGBA;
   glBindTexture(GL_TEXTURE_2D, texture->texture);
 
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, texture->wrapS);
@@ -378,35 +369,18 @@ void tsekG_create_texture(tsekTexture *texture, const char *bitmap, uint32_t uni
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, texture->filterMax);
 
   glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-  glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, raw_texture);
+  glTexImage2D(GL_TEXTURE_2D, 0, format, data->width, data->height, 0, format, GL_UNSIGNED_BYTE, data->raw);
   glGenerateMipmap(GL_TEXTURE_2D);
-
-  free(raw_texture);
 }
 
 
-void tsekG_read_texture(tsekTexture* texture, char* bitmap_filepath, uint32_t unit, int wrapS, int wrapT, int filterMin, int filterMax) {
+void tsekG_read_texture(tsekTexture* texture, char* bitmap_filepath) {
+	tsekFTexture data;
+	tsekF_parse_bitmap(bitmap_filepath, &data);
 
-  FILE* file;
-  long size;
+	tsekG_create_texture(texture, &data);
 
-  file = fopen(bitmap_filepath, "r");
-  if (!file) {
-    fprintf(stderr, "Couldn't find file %s\n", bitmap_filepath);
-    return;
-  }
-
-  fseek(file, 0L, SEEK_END);
-  size = ftell(file);
-  fseek(file, 0L, SEEK_SET);
-
-  char* bitmap = (char*)calloc(size, sizeof(float));
-  fread(bitmap, sizeof(float), size, file);
-  fclose(file);
-
-  tsekG_create_texture(texture, bitmap, unit, wrapS, wrapT, filterMin, filterMax);
-
-  free(bitmap);
+	tsekF_free_texture(&data);
 }
 
 void tsekG_set_texture_unit(tsekTexture* texture, uint32_t unit) {

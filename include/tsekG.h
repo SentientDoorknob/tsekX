@@ -2,6 +2,7 @@
 #define TSEKG 
 
 #include "tsekI.h"
+#include "tsekF.h"
 
 #define COL(r, g, b, a) ((Color){r, g, b, a})
 #define POS2(x, y) ((Pos2){x, y})
@@ -115,8 +116,8 @@ tsekUniform* tsekG_set_uniform_name(tsekShader* shader, const char* name, void* 
 void tsekG_set_uniform_handle(tsekShader* shader, tsekUniform* uniform, void* data);
 
 
-void tsekG_read_texture(tsekTexture* texture, char* bitmap_filepath, uint32_t unity, int wrapS, int wrapT, int filterMin, int filterMax);
-void tsekG_create_texture(tsekTexture* texture, const char* bitmap, uint32_t unit, int wrapS, int wrapT, int filterMin, int filterMax);
+void tsekG_read_texture(tsekTexture* texture, char* bitmap_filepath);
+void tsekG_create_texture(tsekTexture* texture, tsekFTexture* tex);
 void tsekG_bind_texture(tsekTexture* texture, tsekShader* shader, char* name);
 void tsekG_set_texture_unit(tsekTexture* texture, uint32_t unit);
 void tsekG_set_border_color(tsekTexture* texture, float* color);

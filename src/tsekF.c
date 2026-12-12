@@ -9,7 +9,7 @@ void tsekF_read_file(char* filepath, char** buffer, int* out_size) {
   file = fopen(filepath, "r");
   if (!file) {
     fprintf(stderr, "Couldn't find file %s\n", filepath);
-    *out_size = 0;
+		*out_size = 0;
     return;
   }
 
@@ -190,7 +190,7 @@ void Fparse_face(char* line, VertexList* vertices, IndexList* indices) {
   }
 }
 
-void tsekF_parse_obj(char* filepath, float** vertex_out, uint32_t* vertex_size, uint32_t** index_out, uint32_t* index_size, bool* hasTexCoords) {
+void tsekF_parse_obj(char* filepath, tsekFModel* out) {
   int32_t buffer_size = 0;
   char* raw;
   tsekF_read_file(filepath, &raw, &buffer_size);
@@ -302,22 +302,22 @@ void tsekF_parse_obj(char* filepath, float** vertex_out, uint32_t* vertex_size, 
 
   // Expanding Vertices
 
-  *vertex_size = vertices.count * (3 + 3 + 2) * sizeof(float);
-  *vertex_out = malloc(*vertex_size);
+  out->vertices_size = vertices.count * (3 + 3 + 2) * sizeof(float);
+  out->vertices = malloc(out->vertices_size);
 
   for (int i = 0; i < vertices.count; i++) {
     Vertex v = vertices.vertices[i];
-    float *p = *vertex_out + (3 + 3 + 2) * i;
+    float *p = out->vertices + (3 + 3 + 2) * i;
 
     memcpy(p, positions[v.pos].pos, 3 * sizeof(float));
     p += 3;
 
     if (texture_count != 0) {
       memcpy(p, textures[v.tex].tex, 2 * sizeof(float));
-      *hasTexCoords = true;
+      out->hasTexCoords = true;
     } else {
       memset(p, 0.0f, 2 * sizeof(float));
-      *hasTexCoords = false;
+      out->hasTexCoords = false;
     }
 
     p += 2;
@@ -331,10 +331,10 @@ void tsekF_parse_obj(char* filepath, float** vertex_out, uint32_t* vertex_size, 
 
   // Collapse Index List 
 
-  *index_size = indices.count * sizeof(uint32_t);
-  *index_out = malloc(*index_size);
+  out->indices_size = indices.count * sizeof(uint32_t);
+  out->indices = malloc(out->indices_size);
 
-  memcpy(*index_out, indices.indices, *index_size);
+  memcpy(out->indices, indices.indices, out->indices_size);
 
   // Calculating Normals from Triangle Data
   if (normal_count == 0) {
@@ -354,7 +354,7 @@ void tsekF_parse_obj(char* filepath, float** vertex_out, uint32_t* vertex_size, 
       tsekM_normalise(nml, nml, 3);
 
       for (int j = 0; j < 3; j++) {
-        float* p = (*vertex_out) + 8 * indices.indices[3 * i + j] + 5;
+        float* p = (out->vertices) + 8 * indices.indices[3 * i + j] + 5;
         memcpy(p, nml, 3 * sizeof(float));
       }
     }
@@ -362,11 +362,11 @@ void tsekF_parse_obj(char* filepath, float** vertex_out, uint32_t* vertex_size, 
 
 #ifdef TSEKI_DEBUG
   for (int i = 0; i < vertices.count; i++) {
-    float* p = (*vertex_out) + 8 * i;
+    float* p = (out->vertices) + 8 * i;
     printf("%d: (%f, %f, %f) (%f, %f) (%f, %f, %f)\n", i, p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7]);
   }
   for (int i = 0; i < indices.count / 3; i++) {
-    uint32_t* p = (*index_out) + 3 * i;
+    uint32_t* p = (out->indices) + 3 * i;
     printf("%d: %d %d %d\n", i, p[0], p[1], p[2]);
   }
 #endif
@@ -376,4 +376,51 @@ void tsekF_parse_obj(char* filepath, float** vertex_out, uint32_t* vertex_size, 
   free(indices.indices);
 }
 
-void tsekF_read_bitmap();
+void tsekF_free_model(tsekFModel* model) {
+	free(model->vertices);
+	free(model->indices);
+}
+
+
+void tsekF_parse_bitmap(char* filepath, tsekFTexture* out) {
+
+	char* bitmap;
+	int out_size;
+	tsekF_read_file(filepath, &bitmap, &out_size);
+
+  uint32_t pixel_data_offset;
+  memcpy(&pixel_data_offset, bitmap + 0x0A, 4);
+
+  memcpy(&out->width, bitmap + 0x12, 4);
+  memcpy(&out->height, bitmap + 0x16, 4);
+
+  uint16_t pixel_size_bits;
+  memcpy(&pixel_size_bits, bitmap + 0x1C, 2);
+  uint32_t byte_count = pixel_size_bits / 8;
+  out->nr_channels = byte_count;
+
+  uint32_t row_size = ((out->width * pixel_size_bits + 31) / 32) * 4;
+  uint32_t buffer_size = row_size * out->height;
+
+  out->raw_size = (uint32_t)(out->width * out->height * byte_count);
+  out->raw = (uint8_t*)malloc(out->raw_size);
+
+  for (int r = 0; r < out->height; r++) {
+    for (int c = 0; c < out->width; c++) {
+      uint8_t* pixel = out->raw + (r * out->width + c) * byte_count;
+      memcpy(pixel,
+          bitmap + pixel_data_offset + r * row_size + c * byte_count,
+          byte_count);
+
+      if (byte_count >= 3) {
+        uint8_t temp = pixel[0];
+        pixel[0] = pixel[2];
+        pixel[2] = temp;
+      }
+    }
+  }
+}
+
+void tsekF_free_texture(tsekFTexture* tex) {
+	free(tex->raw);
+}

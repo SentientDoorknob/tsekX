@@ -29,6 +29,7 @@ typedef struct {
   tsekIWindowState prevState;
 
   float mouse_deltas[2];
+	float scroll_delta;
 
   bool isCursorVisible;
 } tsekWWindow;

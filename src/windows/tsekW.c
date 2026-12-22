@@ -1,3 +1,4 @@
+#include <minwindef.h>
 #ifdef PLATFORM_WINDOWS
 
 #include "tsekW.h"
@@ -282,6 +283,12 @@ void Wproc_mouse(tsekIWindow* window, WPARAM wP, LPARAM lP) {
   wwindow->mouse_deltas[1] += input.data.mouse.lLastY;
 }
 
+void Wproc_scroll(tsekIWindow* window, WPARAM wP, LPARAM lP) {
+	tsekWWindow* wwindow = Wget_window(window);
+
+	wwindow->scroll_delta += (float)GET_WHEEL_DELTA_WPARAM(wP) / WHEEL_DELTA;
+}
+
 LRESULT CALLBACK Wproc_window(HWND hwnd, UINT msg, WPARAM wP, LPARAM lP) {
 
   if (hwnd == NULL) {
@@ -338,6 +345,11 @@ LRESULT CALLBACK Wproc_window(HWND hwnd, UINT msg, WPARAM wP, LPARAM lP) {
       Wproc_mouse(window, wP, lP);
       break;
     }
+
+		case (WM_MOUSEWHEEL): {
+			Wproc_scroll(window, wP, lP);
+			break;
+													}
   }
 
   return DefWindowProcW(hwnd, msg, wP, lP);
@@ -732,6 +744,7 @@ bool tsekW_update_window(tsekIWindow* window) {
   }
 
   win->mouse_deltas[0] = 0; win->mouse_deltas[1] = 0;
+	win->scroll_delta = 0;
 
   MSG msg;
   while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)) {
@@ -910,6 +923,12 @@ void tsekW_get_param(tsekIWindow* window, tsekIWindowParam param, void* out) {
       memcpy(deltas, Wget_window(window)->mouse_deltas, 2 * sizeof(float));
       break;
     }
+
+		case TSEKI_SCROLL_DELTA: {
+			float* delta = (float*)out;
+			*delta = Wget_window(window)->scroll_delta;
+			break;
+		}
     
     case TSEKI_CONTEXT_REFERENCE: {
       tsekIContext** context = out;
@@ -995,6 +1014,13 @@ void tsekW_set_param(tsekIWindow* window, tsekIWindowParam param, void* in) {
     case TSEKI_MOUSE_DELTA: {
 #ifdef TSEKI_DEBUG
       fprintf(stderr, "[WI@tsekI_set_param] Mouse Deltas are Read Only\n");
+#endif
+      break;
+    }
+
+		case TSEKI_SCROLL_DELTA:  {
+#ifdef TSEKI_DEBUG
+      fprintf(stderr, "[WI@tsekI_set_param] Scroll Deltas are Read Only\n");
 #endif
       break;
     }
